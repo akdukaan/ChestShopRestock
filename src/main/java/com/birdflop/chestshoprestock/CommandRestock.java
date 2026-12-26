@@ -32,18 +32,18 @@ public class CommandRestock implements TabExecutor {
             Lang.sendMessage(player, Lang.COMMAND_NO_PERMISSION);
             return true;
         }
-        ItemStack[] contents = player.getInventory().getStorageContents();
+        boolean restocked = false;
 
         if (args.length >= 1 && args[0].equalsIgnoreCase("hand")) {
-            moveStack(player, player.getInventory().getHeldItemSlot());
+            restocked = moveStack(player, player.getInventory().getHeldItemSlot());
         } else {
-            for (int i = 0; i < contents.length; i++) {
-                moveStack(player, i);
+            int slots = player.getInventory().getStorageContents().length;
+            for (int i = 0; i < slots; i++) {
+                restocked |= moveStack(player, i);
             }
         }
 
-        ItemStack[] contentAfter = player.getInventory().getStorageContents();
-        if (Arrays.equals(contents, contentAfter)) {
+        if (!restocked) {
             Lang.sendMessage(player, Lang.NOTHING_TO_RESTOCK);
             return true;
         }
@@ -51,50 +51,61 @@ public class CommandRestock implements TabExecutor {
         return true;
     }
 
-    public void moveStack(Player player, int inventoryIndex) {
+    /**
+     * Moves a stack from the player's inventory into their matching shops
+     * @return true if at least one item was moved
+     */
+    public boolean moveStack(Player player, int inventoryIndex) {
         // Check that an ItemStack exists at the location
         PlayerInventory playerInventory = player.getInventory();
         ItemStack[] storage = playerInventory.getStorageContents();
         ItemStack content = storage[inventoryIndex];
-        if (content == null) return;
+        if (content == null) return false;
 
         // Verify that this item can be on signs
         String itemName;
         try {
             itemName = ItemUtil.getSignName(content);
         } catch (IllegalArgumentException ignored) {
-            return;
+            return false;
         }
 
         String playerUuid = player.getUniqueId().toString();
         ArrayList<Location> locations = ChestShopRestock.database.getLocations(playerUuid, itemName);
 
+        int amountBefore = content.getAmount();
+
         // Move the stack to whatever chestshop it can find
         for (Location location : locations) {
-            Container container = getContainer(location, player);
+            Container container = getContainer(location, player, itemName);
             if (container != null) {
                 HookCoreProtect.logTransaction(player, container.getLocation());
                 HashMap<Integer, ItemStack> couldntStore = container.getInventory().addItem(content);
-                storage[inventoryIndex] = couldntStore.get(0);
+                content = couldntStore.get(0);
+                storage[inventoryIndex] = content;
                 playerInventory.setStorageContents(storage);
+                // Everything was stored, so don't offer the same items to the next shop
+                if (content == null) return true;
             }
         }
+        return content.getAmount() < amountBefore;
     }
 
     /**
      *
      * @param location get the container that has a shop sign at this location
      * @param player verify that the shop is owned by them and check their permission to see if we should load chunks
+     * @param itemName verify that the shop still sells this item
      * @return The container of the shop block
      */
     @Nullable
-    public Container getContainer(Location location, Player player) {
-        if (!location.isChunkLoaded()) {
+    public Container getContainer(Location location, Player player, String itemName) {
+        if (!isChunkLoaded(location)) {
             if (player == null) return null;
             if (player.hasPermission("chestshoprestock.command.restock.loadchunks")) {
                 location.getChunk().load(false);
             }
-            if (!location.isChunkLoaded()) return null;
+            if (!isChunkLoaded(location)) return null;
         }
         Block block = location.getWorld().getBlockAt(location.getBlockX(), location.getBlockY(), location.getBlockZ());
         if (player != null) {
@@ -102,12 +113,18 @@ public class CommandRestock implements TabExecutor {
             if (!(state instanceof Sign)) return null;
             Sign sign = (Sign) state;
             if (!ChestShopSign.isOwner(player, sign)) return null;
+            if (!ChestShopSign.getPrice(sign).contains("B") || !ChestShopSign.getItem(sign).equals(itemName)) return null;
             if (player.hasPermission("chestshoprestock.command.restock.loadchunks")) {
                 loadConnectedContainer(sign);
             }
         }
 
         return uBlock.findConnectedContainer(block);
+    }
+
+    // Location#isChunkLoaded only exists on Paper
+    private static boolean isChunkLoaded(Location location) {
+        return location.getWorld().isChunkLoaded(location.getBlockX() >> 4, location.getBlockZ() >> 4);
     }
 
     /**

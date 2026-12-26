@@ -8,12 +8,12 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
 public class ListenerTransaction implements Listener {
-    private String cachedPlayer = null;
-    private String cachedItem = null;
-    private String cachedWorld = null;
-    private Integer cachedX = null;
-    private Integer cachedY = null;
-    private Integer cachedZ = null;
+    private static String cachedPlayer = null;
+    private static String cachedItem = null;
+    private static String cachedWorld = null;
+    private static Integer cachedX = null;
+    private static Integer cachedY = null;
+    private static Integer cachedZ = null;
 
     @EventHandler
     public void onTransaction(TransactionEvent event) {
@@ -30,6 +30,19 @@ public class ListenerTransaction implements Listener {
 
         if (isCached(player, item, world, x, y, z)) return;
         ChestShopRestock.database.addEntry(player, item, world, x, y, z);
+        cachedPlayer = player;
+        cachedItem = item;
+        cachedWorld = world;
+        cachedX = x;
+        cachedY = y;
+        cachedZ = z;
+    }
+
+    /**
+     * Must be called when an entry is removed, so the next transaction adds it again
+     */
+    static void clearCache() {
+        cachedPlayer = null;
     }
 
     private boolean isCached(String player, String item, String world, int x, int y, int z) {
@@ -40,12 +53,6 @@ public class ListenerTransaction implements Listener {
         if (y != cachedY) return false;
         if (z != cachedZ) return false;
 
-        cachedPlayer = player;
-        cachedItem = item;
-        cachedWorld = world;
-        cachedX = x;
-        cachedY = y;
-        cachedZ = z;
         return true;
     }
 }

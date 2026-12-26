@@ -30,7 +30,7 @@
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
         <artifactId>maven-shade-plugin</artifactId>
-        <version>3.2.4</version>
+        <version>3.6.2</version>
         <executions>
           <execution>
             <phase>package</phase>
@@ -39,10 +39,6 @@
             </goals>
               <configuration>
                   <relocations>
-                      <relocation>
-                          <pattern>org.sqlite</pattern>
-                          <shadedPattern>shaded.org.sqlite</shadedPattern>
-                      </relocation>
                       <relocation>
                           <pattern>org.bstats</pattern>
                           <shadedPattern>shaded.com.birdflop.chestshoprestock</shadedPattern>

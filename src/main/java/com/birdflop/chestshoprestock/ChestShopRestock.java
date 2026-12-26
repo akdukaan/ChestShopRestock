@@ -33,6 +33,11 @@ public final class ChestShopRestock extends JavaPlugin {
 
     }
 
+    @Override
+    public void onDisable() {
+        if (database != null) database.close();
+    }
+
     private void addCustomMetrics() {
         Metrics bStats = new Metrics(this, 22906);
         String serverVersion = getServer().getBukkitVersion().split("-")[0];

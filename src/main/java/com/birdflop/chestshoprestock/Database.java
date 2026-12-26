@@ -80,6 +80,11 @@ public class Database {
         return null;
     }
 
+    public void close() {
+        close(connection);
+        connection = null;
+    }
+
     private void close(AutoCloseable closeable){
         try {
             if (closeable != null) {
@@ -144,6 +149,7 @@ public class Database {
             while (resultSet.next()) {
                 String worldName = resultSet.getString("world");
                 World world = Bukkit.getWorld(worldName);
+                if (world == null) continue; // The world is unloaded or was deleted
                 int x = resultSet.getInt("locationx");
                 int y = resultSet.getInt("locationy");
                 int z = resultSet.getInt("locationz");
