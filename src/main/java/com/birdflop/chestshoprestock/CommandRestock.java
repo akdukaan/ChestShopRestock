@@ -32,15 +32,18 @@ public class CommandRestock implements TabExecutor {
             Lang.sendMessage(player, Lang.COMMAND_NO_PERMISSION);
             return true;
         }
-        boolean restocked = false;
+        if (args.length > 1) return false;
 
-        if (args.length >= 1 && args[0].equalsIgnoreCase("hand")) {
+        boolean restocked = false;
+        if (args.length == 1 && args[0].equalsIgnoreCase("hand")) {
             restocked = moveStack(player, player.getInventory().getHeldItemSlot());
-        } else {
+        } else if (args.length == 0 || args[0].equalsIgnoreCase("inventory")) {
             int slots = player.getInventory().getStorageContents().length;
             for (int i = 0; i < slots; i++) {
                 restocked |= moveStack(player, i);
             }
+        } else {
+            return false;
         }
 
         if (!restocked) {

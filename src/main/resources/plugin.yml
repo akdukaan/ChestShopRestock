@@ -10,7 +10,7 @@ commands:
   restock:
     description: Restock your chestshops
     permission: chestshoprestock.command.restock
-    usage: /<command>
+    usage: /<command> [hand|inventory]
   csrestock:
     description: Reload the plugin
     permission: chestshoprestock.command.reload
