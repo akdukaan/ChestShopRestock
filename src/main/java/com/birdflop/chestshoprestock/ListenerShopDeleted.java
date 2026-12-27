@@ -15,5 +15,6 @@ public class ListenerShopDeleted implements Listener {
         int y = loc.getBlockY();
         int z = loc.getBlockZ();
         ChestShopRestock.database.removeEntry(world, x, y, z);
+        ListenerTransaction.clearCache();
     }
 }
