@@ -25,6 +25,7 @@ public final class ChestShopRestock extends JavaPlugin {
 
         getCommand("restock").setExecutor(new CommandRestock());
         getCommand("csrestock").setExecutor(new CommandCsrestock());
+        UpdateChecker.run(this, "chestshoprestock");
         try {
             addCustomMetrics();
         } catch (Exception ignored) {
